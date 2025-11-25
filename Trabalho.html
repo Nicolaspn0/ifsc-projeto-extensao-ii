@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente de Reforço - English AI</title>
+    <style>
+        :root {
+            --primary: #58cc02; /* Verde Sucesso */
+            --primary-dark: #46a302;
+            --secondary: #1cb0f6; /* Azul Interface */
+            --secondary-dark: #1899d6;
+            --accent: #ce82ff; /* Roxo Chat */
+            --danger: #ff4b4b;
+            --gray: #e5e5e5;
+            --text: #4b4b4b;
+            --bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden; /* Evita scroll na página inteira */
+        }
+
+        /* --- HEADER --- */
+        header {
+            background-color: var(--bg);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gray);
+            height: 60px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .brand { font-weight: 900; color: var(--secondary); font-size: 1.2rem; cursor: pointer; }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .stats-container { display: flex; gap: 15px; align-items: center; font-weight: bold; }
+        .stat-item { display: flex; align-items: center; gap: 5px; font-size: 1rem; }
+        .xp-icon { color: #ffc800; }
+        .fire-icon { color: #ff9600; }
+
+        /* --- TELAS (SPA) --- */
+        .screen-container {
+            flex: 1;
+            overflow-y: auto; /* Scroll apenas no conteúdo */
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100%;
+            box-sizing: border-box;
+        }
+
+        .screen.active { display: flex; }
+
+        /* --- TELA 1: DASHBOARD (Trilha Melhorada) --- */
+        h1 { text-align: center; color: var(--secondary); margin-bottom: 40px; }
+
+        .learning-path {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 60px; /* Aumentado para evitar sobreposição */
+            padding-bottom: 50px;
+            position: relative;
+        }
+
+        /* Linha conectora */
+        .learning-path::before {
+            content: '';
+            position: absolute;
+            top: 40px;
+            bottom: 40px;
+            width: 4px;
+            background-color: var(--gray);
+            z-index: 0;
+            border-radius: 2px;
+        }
+
+        .level-node {
+            width: 80px;
+            height: 80px;
+            background-color: var(--secondary);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 2.2rem;
+            cursor: pointer;
+            box-shadow: 0 6px 0 var(--secondary-dark);
+            transition: transform 0.1s;
+            position: relative;
+            z-index: 1;
+            border: 4px solid #fff; /* Borda branca para separar da linha */
+        }
+
+        .level-node:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--secondary-dark); }
+        
+        .level-node.locked {
+            background-color: var(--gray);
+            box-shadow: 0 6px 0 #cfcfcf;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+
+        .level-label {
+            position: absolute;
+            bottom: -35px; /* Mais para baixo */
+            font-size: 1rem;
+            color: var(--text);
+            font-weight: bold;
+            white-space: nowrap;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* --- TELA 2: LIÇÃO --- */
+        .progress-bar-container {
+            width: 100%;
+            height: 16px;
+            background-color: var(--gray);
+            border-radius: 8px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 20px;}
+        .option-btn {
+            padding: 15px;
+            border: 2px solid var(--gray);
+            border-radius: 15px;
+            background: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 var(--gray);
+        }
+        .option-btn:hover { background-color: #f0f0f0; }
+        .option-btn.selected {
+            border-color: var(--secondary);
+            background-color: #ddf4ff;
+            color: var(--secondary-dark);
+            box-shadow: 0 4px 0 var(--secondary);
+        }
+
+        /* --- TELA 3: CHATBOT (Novo) --- */
+        #chat-screen {
+            padding: 0; /* O chat ocupa tudo */
+            background-color: #e5ddd5; /* Cor estilo WhatsApp */
+            height: 100%;
+        }
+
+        .chat-header {
+            background-color: white;
+            padding: 10px 20px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 1rem;
+            line-height: 1.4;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .msg-bot {
+            background-color: white;
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+
+        .msg-user {
+            background-color: #dcf8c6; /* Verde claro */
+            align-self: flex-end;
+            border-top-right-radius: 0;
+        }
+
+        .chat-input-area {
+            background-color: #f0f0f0;
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 20px;
+            border: 1px solid #ddd;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- FOOTER FEEDBACK (Lições) --- */
+        .feedback-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            background-color: white;
+            border-top: 2px solid var(--gray);
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            z-index: 20;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .feedback-footer.correct { background-color: #d7ffb8; border-color: var(--primary); color: var(--primary-dark); }
+        .feedback-footer.wrong { background-color: #ffdfe0; border-color: var(--danger); color: var(--danger-dark); }
+        
+        .action-btn {
+            padding: 12px 30px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+        }
+        .check-btn { background-color: var(--primary); width: 100%; margin-top: 20px; display: block; }
+        .continue-btn { background-color: var(--primary); }
+        
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand" onclick="app.showScreen('dashboard-screen')">IFSC English AI</div>
+        
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="app.showScreen('chat-screen')" title="Tutor IA">🤖</button>
+            <button class="nav-btn" onclick="app.showScreen('dashboard-screen')" title="Aulas">🏠</button>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-item"><span class="fire-icon">🔥</span> <span id="streak-display">3</span></div>
+            <div class="stat-item"><span class="xp-icon">💎</span> <span id="xp-display">170</span> XP</div>
+        </div>
+    </header>
+
+    <div class="screen-container">
+        
+        <div id="dashboard-screen" class="screen active">
+            <h1>Trilha de Aprendizado</h1>
+            <div class="learning-path">
+                <div class="level-node" onclick="app.startLesson(1)">
+                    ★
+                    <div class="level-label">Básico 1</div>
+                </div>
+                <div class="level-node" onclick="app.startLesson(2)">
+                    ✈
+                    <div class="level-label">Viagem</div>
+                </div>
+                <div class="level-node locked">
+                    🔒
+                    <div class="level-label">Animais</div>
+                </div>
+                <div class="level-node locked">
+                    🔒
+                    <div class="level-label">Verbo To Be</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="lesson-screen" class="screen">
+            <div class="progress-bar-container">
+                <div id="progress-fill" class="progress-bar-fill"></div>
+            </div>
+
+            <h2 style="text-align:center; color: var(--text);">Exercício Prático</h2>
+            
+            <div style="background: white; padding: 20px; border-radius: 15px; border: 2px solid var(--gray); text-align: center; font-size: 1.3rem; margin-bottom: 10px;">
+                <span id="question-text">...</span>
+            </div>
+
+            <div class="options-grid" id="options-container">
+                </div>
+
+            <button class="action-btn check-btn" id="check-btn" onclick="app.checkAnswer()">VERIFICAR</button>
+        </div>
+
+        <div id="chat-screen" class="screen">
+            <div class="chat-header">Tutor Virtual (IA)</div>
+            
+            <div class="chat-messages" id="chat-history">
+                <div class="message msg-bot">
+                    Hello! I am your English Assistant. How can I help you today?
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" class="chat-input" placeholder="Digite sua dúvida ou fale em inglês..." onkeypress="if(event.key === 'Enter') app.sendMessage()">
+                <button class="send-btn" onclick="app.sendMessage()">➤</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="feedback-footer" class="feedback-footer">
+        <div class="feedback-text">
+            <h3 id="feedback-title">Excelente!</h3>
+            <p id="feedback-explanation">Resposta correta.</p>
+        </div>
+        <button class="action-btn continue-btn" onclick="app.nextQuestion()">CONTINUAR</button>
+    </div>
+
+    <script>
+        // --- DADOS (Simulando Backend) ---
+        const database = {
+            lessons: {
+                1: [
+                    { id: 101, question: "Como se diz 'A escola'?", options: ["The car", "The school", "The teacher", "The book"], correct: 1, explanation: "'School' significa escola." },
+                    { id: 102, question: "Complete: The sky ___ blue.", options: ["are", "am", "is", "be"], correct: 2, explanation: "O céu (It) usa 'is'." }
+                ],
+                2: [
+                    { id: 201, question: "Traduzir: 'I love travel'", options: ["Eu odeio viajar", "Eu amo viajar", "Eu viajo muito"], correct: 1, explanation: "Love = amar, Travel = viajar." }
+                ]
+            }
+        };
+
+        const gameState = {
+            xp: 170,
+            streak: 3,
+            currentLessonData: [],
+            currentQuestionIndex: 0,
+            selectedOptionIndex: null
+        };
+
+        const app = {
+            // Navegação entre telas
+            showScreen: (screenId) => {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(screenId).classList.add('active');
+            },
+
+            // --- Lógica de Lições ---
+            startLesson: (lessonId) => {
+                if(!database.lessons[lessonId]) return alert("Em breve!");
+                gameState.currentLessonData = database.lessons[lessonId];
+                gameState.currentQuestionIndex = 0;
+                app.showScreen('lesson-screen');
+                app.renderQuestion();
+            },
+
+            renderQuestion: () => {
+                const q = gameState.currentLessonData[gameState.currentQuestionIndex];
+                const pct = ((gameState.currentQuestionIndex) / gameState.currentLessonData.length) * 100;
+                
+                document.getElementById('progress-fill').style.width = `${pct}%`;
+                document.getElementById('question-text').innerText = q.question;
+                
+                const container = document.getElementById('options-container');
+                container.innerHTML = '';
+                gameState.selectedOptionIndex = null;
+
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerText = opt;
+                    btn.onclick = () => {
+                        gameState.selectedOptionIndex = idx;
+                        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                        btn.classList.add('selected');
+                    };
+                    container.appendChild(btn);
+                });
+
+                document.getElementById('check-btn').style.display = 'block';
+                document.getElementById('feedback-footer').style.display = 'none';
+                document.getElementById('feedback-footer').className = 'feedback-footer';
+            },
+
+            checkAnswer: () => {
+                if (gameState.selectedOptionIndex === null) return;
+                const q = gameState.currentLessonData[gameState.currentQuestionIndex];
+                const isCorrect = gameState.selectedOptionIndex === q.correct;
+                const footer = document.getElementById('feedback-footer');
+                
+                document.getElementById('check-btn').style.display = 'none';
+                footer.style.display = 'flex';
+
+                if(isCorrect) {
+                    footer.classList.add('correct');
+                    document.getElementById('feedback-title').innerText = "Excelente!";
+                    document.getElementById('feedback-explanation').innerText = "";
+                    gameState.xp += 10;
+                    document.getElementById('xp-display').innerText = gameState.xp;
+                } else {
+                    footer.classList.add('wrong');
+                    document.getElementById('feedback-title').innerText = "Ops...";
+                    document.getElementById('feedback-explanation').innerText = q.explanation;
+                }
+            },
+
+            nextQuestion: () => {
+                gameState.currentQuestionIndex++;
+                if(gameState.currentQuestionIndex >= gameState.currentLessonData.length) {
+                    alert("Lição completada! +XP ganho.");
+                    app.showScreen('dashboard-screen');
+                } else {
+                    app.renderQuestion();
+                }
+            },
+
+            // --- Lógica do Chatbot (Simulação AI) ---
+            sendMessage: () => {
+                const input = document.getElementById('chat-input');
+                const text = input.value.trim();
+                if(!text) return;
+
+                // 1. Adiciona msg do usuário
+                app.appendMessage(text, 'user');
+                input.value = '';
+
+                // 2. Simula "digitando..." e resposta da IA
+                setTimeout(() => {
+                    const response = app.getAIResponse(text);
+                    app.appendMessage(response, 'bot');
+                }, 1000);
+            },
+
+            appendMessage: (text, sender) => {
+                const div = document.createElement('div');
+                div.className = `message msg-${sender}`;
+                div.innerText = text;
+                const container = document.getElementById('chat-history');
+                container.appendChild(div);
+                container.scrollTop = container.scrollHeight; // Auto-scroll
+            },
+
+            // "Cérebro" simples da IA (Simulando o Gemini/ChatGPT)
+            getAIResponse: (input) => {
+                const lowText = input.toLowerCase();
+                if(lowText.includes('olá') || lowText.includes('hello')) return "Hello! Ready to study English?";
+                if(lowText.includes('dúvida') || lowText.includes('help')) return "Sure! What is your question about grammar or vocabulary?";
+                if(lowText.includes('traduzir') || lowText.includes('translate')) return "I can translate contextually. What phrase do you need?";
+                if(lowText.includes('obrigado') || lowText.includes('thank')) return "You're welcome! Keep practicing!";
+                return "Interesting! In English, we could also say that differently. Let's try an exercise?";
+            }
+        };
+    </script>
+</body>
+</html>
